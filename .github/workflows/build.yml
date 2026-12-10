@@ -283,6 +283,7 @@ jobs:
           fi
   deploy:
     runs-on: ubuntu-latest
+    environment: release
     # Only run this job if the current commit is tagged with a version
     if: startswith(github.ref, 'refs/tags/v')
     needs:
