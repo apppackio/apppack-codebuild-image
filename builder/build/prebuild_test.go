@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -682,6 +683,8 @@ func TestBuildpackPrebuildPullsCanonicalImageNames(t *testing.T) {
 				AppJSON:     tc.appJSON,
 				AppPackToml: &AppPackToml{Build: tc.build},
 			}
+			builderArch = "amd64" // the platform check has its own tests
+			t.Cleanup(func() { builderArch = runtime.GOARCH })
 			if err := b.BuildpackPrebuild(testContext, mockedContainers); err != nil {
 				t.Errorf("BuildpackPrebuild should not return an error: %s", err)
 			}

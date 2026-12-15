@@ -3,6 +3,7 @@ package build
 import (
 	"context"
 	"encoding/json"
+	"runtime"
 	"testing"
 
 	"github.com/apppackio/codebuild-image/builder/containers"
@@ -22,8 +23,11 @@ func TestSociPayload(t *testing.T) {
 	if body["tag"] != "deadbeef" {
 		t.Errorf("tag = %q, want deadbeef", body["tag"])
 	}
-	if len(body) != 1 {
-		t.Errorf("payload has %d fields, want only tag", len(body))
+	if want := "linux/" + runtime.GOARCH; body["platform"] != want {
+		t.Errorf("platform = %q, want %q", body["platform"], want)
+	}
+	if len(body) != 2 {
+		t.Errorf("payload has %d fields, want tag and platform", len(body))
 	}
 }
 

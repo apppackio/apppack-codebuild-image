@@ -481,6 +481,9 @@ func (b *Build) DockerPrebuild(ctx context.Context) error {
 
 func (b *Build) BuildpackPrebuild(ctx context.Context, c containers.ContainersI) error {
 	b.Log().Debug().Msg("running buildpack prebuild")
+	if err := checkBuilderPlatform(b.BuildpackBuilders()[0]); err != nil {
+		return err
+	}
 	b.Log().Info().Msg("pulling buildpack images")
 	// Pull by the image's canonical name, not a mirror-prefixed one. The
 	// mirror still applies -- dockerd gets --registry-mirror from the buildspec
