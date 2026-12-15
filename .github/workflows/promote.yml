@@ -1,0 +1,100 @@
+---
+name: Promote
+
+# Moves the :builder tag, which every customer CodeBuild project pulls.
+# Rollback is the same workflow pointed at the previous digest.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Version tag (vX.Y.Z) or image digest (sha256:...) to promote to :builder"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: promote
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      ECR_REPO: public.ecr.aws/d9q4v8a4/apppack-build
+      INPUT_REF: ${{ inputs.ref }}
+    steps:
+      - name: Validate input
+        run: |
+          set -eu
+          if [[ "$INPUT_REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "KIND=tag" >> "$GITHUB_ENV"
+            echo "SOURCE=$ECR_REPO:$INPUT_REF" >> "$GITHUB_ENV"
+          elif [[ "$INPUT_REF" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "KIND=digest" >> "$GITHUB_ENV"
+            echo "SOURCE=$ECR_REPO@$INPUT_REF" >> "$GITHUB_ENV"
+          else
+            echo "::error::ref must be vX.Y.Z or sha256:<64 hex chars>"
+            exit 1
+          fi
+      - name: configure aws credentials
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: "arn:aws:iam::101287669015:role/codebuild-image-github-actions"
+          aws-region: us-east-1
+      - name: Login to Amazon ECR
+        uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2.2.0
+        with:
+          registry-type: public
+      - name: Resolve current and source digests
+        run: |
+          set -euo pipefail
+          PREVIOUS=$(docker buildx imagetools inspect "$ECR_REPO:builder" --format '{{json .Manifest}}' | jq -r .digest)
+          echo "Current :builder digest: $PREVIOUS"
+          echo "PREVIOUS=$PREVIOUS" >> "$GITHUB_ENV"
+
+          MANIFEST=$(docker buildx imagetools inspect "$SOURCE" --format '{{json .Manifest}}')
+          SOURCE_DIGEST=$(echo "$MANIFEST" | jq -r .digest)
+          echo "Source $SOURCE digest: $SOURCE_DIGEST"
+          echo "SOURCE_DIGEST=$SOURCE_DIGEST" >> "$GITHUB_ENV"
+
+          # Source must be a manifest list. Releases need both architectures;
+          # a digest (rollback) only needs amd64 so pre-arm64 releases such as
+          # v2.9.0 stay reachable.
+          if ! echo "$MANIFEST" | jq -e '.manifests | length > 0' > /dev/null; then
+            echo "::error::$SOURCE is not a manifest list"
+            exit 1
+          fi
+          has() {
+            echo "$MANIFEST" | jq -e --arg a "$1" \
+              'any(.manifests[]; .platform.os == "linux" and .platform.architecture == $a)' > /dev/null
+          }
+          has amd64 || { echo "::error::source has no linux/amd64 image"; exit 1; }
+          if [ "$KIND" = tag ]; then
+            has arm64 || { echo "::error::source has no linux/arm64 image"; exit 1; }
+          fi
+      - name: Promote to builder
+        run: |
+          set -euo pipefail
+          # By reference: the registry re-points the tag, no layers are pushed.
+          docker buildx imagetools create -t "$ECR_REPO:builder" "$SOURCE"
+          NEW=$(docker buildx imagetools inspect "$ECR_REPO:builder" --format '{{json .Manifest}}' | jq -r .digest)
+          echo "New :builder digest: $NEW"
+          if [ "$NEW" != "$SOURCE_DIGEST" ]; then
+            echo "::error::builder digest $NEW does not match source $SOURCE_DIGEST (previous was $PREVIOUS)"
+            exit 1
+          fi
+          {
+            echo "## Promoted $INPUT_REF to builder"
+            echo
+            echo "- Previous digest (rollback target): \`$PREVIOUS\`"
+            echo "- New digest: \`$NEW\`"
+            echo "- Source: \`$SOURCE\`"
+            echo
+            echo "Rollback: run Promote with ref \`$PREVIOUS\`."
+          } >> "$GITHUB_STEP_SUMMARY"

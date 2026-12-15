@@ -356,7 +356,19 @@ jobs:
             docker tag "$SRC" "$ECR_REPO:${{ github.ref_name }}-$arch"
             docker push "$ECR_REPO:${{ github.ref_name }}-$arch"
           done
+          # Canary only: :builder is what every customer CodeBuild project
+          # pulls, and moves only via the Promote workflow.
           docker buildx imagetools create \
-            -t "$ECR_REPO:builder" -t "$ECR_REPO:${{ github.ref_name }}" \
+            -t "$ECR_REPO:builder-canary" -t "$ECR_REPO:${{ github.ref_name }}" \
             "$ECR_REPO:${{ github.ref_name }}-amd64" "$ECR_REPO:${{ github.ref_name }}-arm64"
           docker buildx imagetools inspect "$ECR_REPO:${{ github.ref_name }}"
+          set -o pipefail
+          DIGEST=$(docker buildx imagetools inspect "$ECR_REPO:${{ github.ref_name }}" --format '{{json .Manifest}}' | jq -r .digest)
+          test -n "$DIGEST"
+          {
+            echo "## Published ${{ github.ref_name }}"
+            echo
+            echo "- Digest: \`$DIGEST\`"
+            echo "- Tags: \`${{ github.ref_name }}\`, \`builder-canary\`"
+            echo "- \`builder\` was not changed. Run the Promote workflow to release it."
+          } >> "$GITHUB_STEP_SUMMARY"
