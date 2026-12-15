@@ -260,10 +260,11 @@ func (b *Build) notifySociGenerator(ctx context.Context, config *containers.Buil
 	}
 }
 
-// sociPayload is the request the generator accepts: the tag to convert. The
+// sociPayload is the request the generator accepts: the tag to convert and the
+// platform it was built for (older generators ignore it). The
 // repository and registry are configured on the function itself.
 func sociPayload(tag string) ([]byte, error) {
-	return json.Marshal(map[string]string{"tag": tag})
+	return json.Marshal(map[string]string{"tag": tag, "platform": sociPlatform()})
 }
 
 // imageTag returns the tag portion of an image reference.

@@ -1,9 +1,10 @@
 DOCKER_REPO := public.ecr.aws/d9q4v8a4/apppack-build
 TAG := builder
+PLATFORM := linux/amd64
 
 .PHONY: build
 build:
-	docker build --platform linux/amd64 -t $(DOCKER_REPO):$(TAG) .
+	docker build --platform $(PLATFORM) -t $(DOCKER_REPO):$(TAG) .
 
 .PHONY: build-and-tag
 build-and-tag: build

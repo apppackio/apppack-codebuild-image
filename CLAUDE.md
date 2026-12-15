@@ -10,7 +10,7 @@ This is the AppPack Codebuild Image - a minimal Docker image used by AWS CodeBui
 
 ### Docker Build
 ```bash
-# Build the Docker image (linux/amd64 platform)
+# Build the Docker image (linux/amd64 by default; make build PLATFORM=linux/arm64)
 make build
 
 # Build and tag with git version
