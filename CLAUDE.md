@@ -128,6 +128,10 @@ Key points:
 - The three main phases map to `apppack-builder` subcommands
 - Artifacts include build/test logs, apppack.toml, and commit information
 
+## Releases
+
+A `v*` tag publishes `:vX.Y.Z` and `:builder-canary` only. Test with `aws codebuild start-build --project-name apppack-demo --image-override public.ecr.aws/d9q4v8a4/apppack-build:vX.Y.Z` in the apppack-sandbox account, then run the Promote workflow (`.github/workflows/promote.yml`) to move `:builder`. Rollback is Promote with the previous digest, which each run records in its summary.
+
 ## Environment Variables
 
 - `APPPACK_DEBUG` - Enable debug logging

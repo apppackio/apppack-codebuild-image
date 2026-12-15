@@ -10,4 +10,9 @@ To minimize this issue, we use this image which contains the minimal set of tool
 
 ## Deployment
 
-Codebuild will pull the latest image with the tag `builder`. To build a new image, push a tag to the repo in the form `vX.Y.Z`. In addition to updating the `builder` tag, this will also push an image with the same tag to ECR.
+Codebuild will pull the image with the tag `builder`. A release is canaried first and then promoted:
+
+1. Push a tag in the form `vX.Y.Z`. CI publishes `:vX.Y.Z` and `:builder-canary` to ECR and writes the digest to the job summary. `:builder` is not touched.
+2. Try the canary in the apppack-sandbox account: `aws codebuild start-build --project-name apppack-demo --image-override public.ecr.aws/d9q4v8a4/apppack-build:vX.Y.Z`
+3. Run the **Promote** workflow (Actions tab, needs `release` environment approval) with `ref` = `vX.Y.Z`. It moves `:builder` to that image and records the digest it replaced in the job summary.
+4. Rollback: run **Promote** again with `ref` = the previous `sha256:...` digest from the earlier run's summary.
