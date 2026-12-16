@@ -20,5 +20,6 @@ RUN go build -o /go/bin/apppack-builder main.go
 
 FROM docker:29-dind
 COPY --from=builder /tmp/pack/pack /usr/local/bin/pack
-RUN apk add --no-cache git
+# CodeBuild runs /bin/bash on ARM hosts (the x86 agent copes without it).
+RUN apk add --no-cache git bash
 COPY --from=builder /go/bin/apppack-builder /usr/local/bin/apppack-builder
