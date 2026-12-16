@@ -83,7 +83,14 @@ jobs:
           set -euo pipefail
           # By reference: the registry re-points the tag, no layers are pushed.
           docker buildx imagetools create -t "$ECR_REPO:builder" "$SOURCE"
-          NEW=$(docker buildx imagetools inspect "$ECR_REPO:builder" --format '{{json .Manifest}}' | jq -r .digest)
+          # ECR Public can serve the old digest for a few seconds after the
+          # tag moves, so retry for up to ~60s before calling it a mismatch.
+          for attempt in $(seq 1 12); do
+            NEW=$(docker buildx imagetools inspect "$ECR_REPO:builder" --format '{{json .Manifest}}' | jq -r .digest) || NEW="(inspect failed)"
+            [ "$NEW" = "$SOURCE_DIGEST" ] && break
+            echo "attempt $attempt: :builder still resolves to $NEW, retrying in 5s"
+            sleep 5
+          done
           echo "New :builder digest: $NEW"
           if [ "$NEW" != "$SOURCE_DIGEST" ]; then
             echo "::error::builder digest $NEW does not match source $SOURCE_DIGEST (previous was $PREVIOUS)"
