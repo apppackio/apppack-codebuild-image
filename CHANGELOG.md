@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.10.1] - 2026-12-16
+
+### Fixed
+
+* Added `bash` to the image. ARM CodeBuild needs it to start the build (`fork/exec /bin/bash: no such file or directory`).
+
+## [2.10.0] - 2026-12-15
+
+### Added
+
+* The image is published for both `linux/amd64` and `linux/arm64`.
+* Buildpack builds on arm64 stop early with a clear message when the builder has no arm64 image (e.g. `heroku/builder:22`; use `heroku-24`).
+* The SOCI index generator is told which platform was built.
+
+### Changed
+
+* Releases publish to `:builder-canary`. `:builder` is moved separately by the Promote workflow, after testing.
+
 ## [2.9.0] - 2026-11-24
 
 ### Changed
@@ -53,24 +71,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * The deploy job constructs the GHCR image reference from the run id. It
   previously read an empty `build-image` job output and could not publish.
-
-## [2.10.1] - 2026-12-16
-
-### Fixed
-
-* Added `bash` to the image. ARM CodeBuild needs it to start the build (`fork/exec /bin/bash: no such file or directory`).
-
-## [2.10.0] - 2026-12-15
-
-### Added
-
-* The image is published for both `linux/amd64` and `linux/arm64`.
-* Buildpack builds on arm64 stop early with a clear message when the builder has no arm64 image (e.g. `heroku/builder:22`; use `heroku-24`).
-* The SOCI index generator is told which platform was built.
-
-### Changed
-
-* Releases publish to `:builder-canary`. `:builder` is moved separately by the Promote workflow, after testing.
 
 ## [2.7.0] - 2026-07-23
 
