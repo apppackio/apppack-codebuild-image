@@ -11,19 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-* Added `bash` to the image. ARM CodeBuild needs it to start the build (`fork/exec /bin/bash: no such file or directory`).
+* arm64 builds no longer fail before they start.
 
 ## [2.10.0] - 2026-12-15
 
 ### Added
 
-* The image is published for both `linux/amd64` and `linux/arm64`.
+* Builds can run on arm64 (Graviton) as well as x86.
 * Buildpack builds on arm64 stop early with a clear message when the builder has no arm64 image (e.g. `heroku/builder:22`; use `heroku-24`).
-* The SOCI index generator is told which platform was built.
-
-### Changed
-
-* Releases publish to `:builder-canary`. `:builder` is moved separately by the Promote workflow, after testing.
 
 ## [2.9.0] - 2026-11-24
 
