@@ -12,7 +12,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/ssm v1.85.1
 	github.com/docker/cli v29.10.2+incompatible
 	github.com/google/go-containerregistry v0.22.1
-	github.com/moby/moby/api v1.57.0
+	github.com/moby/moby/api v1.57.1
 	github.com/moby/moby/client v0.6.3
 	github.com/otiai10/copy v1.14.1
 	github.com/rs/zerolog v1.35.1
