@@ -13,7 +13,7 @@ require (
 	github.com/docker/cli v29.10.2+incompatible
 	github.com/google/go-containerregistry v0.22.1
 	github.com/moby/moby/api v1.57.1
-	github.com/moby/moby/client v0.6.3
+	github.com/moby/moby/client v0.6.4
 	github.com/otiai10/copy v1.14.1
 	github.com/rs/zerolog v1.35.1
 	github.com/seqsense/s3sync/v3 v3.0.0
