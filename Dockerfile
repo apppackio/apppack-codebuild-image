@@ -2,7 +2,7 @@ FROM golang:1.27-alpine AS builder
 # Set by BuildKit to the architecture being built for (amd64, arm64).
 ARG TARGETARCH
 RUN apk add --no-cache curl
-ENV PACK_VER=0.40.11
+ENV PACK_VER=0.41.0
 RUN set -ex && \
     mkdir -p /tmp/pack && \
     cd /tmp/pack && \
